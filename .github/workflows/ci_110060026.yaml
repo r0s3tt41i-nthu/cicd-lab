@@ -1,0 +1,55 @@
+name: ci_110060026
+
+on:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: read
+  checks: write
+  actions: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Prettier check
+        run: npm run format:check
+
+      - name: Run tests with JUnit report
+        run: |
+          mkdir -p reports
+          npm run test:ci
+
+      - name: Upload test report artifact
+        if: always() && env.ACT != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-report
+          path: reports/vitest-junit.xml
+
+      - name: Display test report in GitHub
+        if: always()
+        uses: dorny/test-reporter@v3
+        with:
+          name: Vitest Tests
+          path: reports/vitest-junit.xml
+          reporter: java-junit
+          use-actions-summary: true
